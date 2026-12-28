@@ -19,9 +19,10 @@
   const mistakes = (Q, s) => Q.filter(q => s.q[q.id] && s.q[q.id].b <= 1);
 
   // בונה סבב: קודם חזרות שהגיע זמנן (עד 3 מתוך 5), אחר כך חדשות, ואם נגמרו — מה שהכי קרוב לחזור.
-  function build(Q, s, { mode = 'daily', topic = null, size = 5, today = day(), rnd = Math.random } = {}) {
+  function build(Q, s, { mode = 'daily', topic = null, extra = false, size = 5, today = day(), rnd = Math.random } = {}) {
     if (mode === 'mistakes') return shuffle(mistakes(Q, s), rnd).sort((a, b) => s.q[a.id].b - s.q[b.id].b).slice(0, size).map(q => q.id);
-    const P = topic ? Q.filter(q => q.t === topic) : Q;
+    // שאלות משרד החינוך (x) נפתחות רק מהכפתור שלהן; בסבב הרגיל הן מופיעות רק כחזרה על שאלה שכבר נענתה
+    const P = extra ? Q.filter(q => q.x) : topic ? Q.filter(q => q.t === topic && !q.x) : Q.filter(q => !q.x || s.q[q.id]);
     const seen = P.filter(q => s.q[q.id]).sort((a, b) => s.q[a.id].d - s.q[b.id].d || s.q[a.id].b - s.q[b.id].b);
     const due = seen.filter(q => s.q[q.id].d <= today), later = seen.filter(q => s.q[q.id].d > today);
     const isNew = shuffle(P.filter(q => !s.q[q.id]), rnd);

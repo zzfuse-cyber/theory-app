@@ -1,5 +1,6 @@
 {
-const Q = window.QUESTIONS, L = window.Logic, KEY = 'theory-app', byId = Object.fromEntries(Q.map(q => [q.id, q]));
+const Q = window.QUESTIONS, WHY = window.EXPLAIN || {}, OLD = window.CHANGED || {}, L = window.Logic, KEY = 'theory-app', byId = Object.fromEntries(Q.map(q => [q.id, q]));
+const X = Q.filter(q => q.x);
 const TOPICS = [['תמרורים', '#ff8a3d'], ['חוקי התנועה', '#1c7df0'], ['בטיחות', '#22a05a'], ['הכרת הרכב', '#8a4df0']];
 const $ = s => document.querySelector(s), m = $('#m');
 const esc = t => String(t).replace(/[&<>"]/g, c => '&#' + c.charCodeAt() + ';');
@@ -38,6 +39,9 @@ async function read(byHand) {
   if (id === run) { b.classList.remove('on'); if (!ok && byHand) say('ההקראה של השאלה הזאת לא זמינה כרגע.', true); }
 }
 
+// אחרי טעות: התשובה הנכונה, ואז ההסבר
+async function tell(q, id) { await play(q.a[q.c + 1], id); if (id === run && WHY[q.id]) play(WHY[q.id][1], id); }
+
 // ---- עזרים למסך ----
 function say(t, show) { $('#live').textContent = t; const n = $('#note'); if (show && n) n.textContent = t; }
 function look(c) { document.body.className = c; }
@@ -64,13 +68,14 @@ function home() {
   ${bad ? `<button class="second" id="bad">לתרגל טעויות (${bad})</button>` : ''}
   <div class="week" role="img" aria-label="תרגלת ${days} ימים בשבוע האחרון">${wk.map(d => `<span class="${d.n ? 'on' : ''}"><i></i>${letter(d.day)}</span>`).join('')}</div>
   <h2>מה כבר יושב בראש</h2>
-  <div class="topics">${TOPICS.map(([t, c], i) => { const P = Q.filter(q => q.t === t), k = L.known(P, S); return `<button class="topic" data-i="${i}" style="--c:${c}"><span>${t}</span><span>${k} מתוך ${P.length}</span><div><i style="width:${k / P.length * 100}%"></i></div></button>`; }).join('')}</div>
-  <small>לחיצה על נושא פותחת סבב רק ממנו.</small>
+  <div class="topics">${TOPICS.map(([t, c], i) => { const P = Q.filter(q => q.t === t && !q.x), k = L.known(P, S); return `<button class="topic" data-i="${i}" style="--c:${c}"><span>${t}</span><span>${k} מתוך ${P.length}</span><div><i style="width:${k / P.length * 100}%"></i></div></button>`; }).join('')}${X.length ? `<button class="topic" id="xt" style="--c:#ff3d68"><span>החינוך התעבורתי (בית ספר)</span><span>${L.known(X, S)} מתוך ${X.length}</span><div><i style="width:${L.known(X, S) / X.length * 100}%"></i></div></button>` : ''}</div>
+  <small>לחיצה על נושא פותחת סבב רק ממנו.${X.length ? ' השאלות של בית הספר לא נכנסות לסבב הרגיל.' : ''}</small>
   <button class="link" id="set">הגדרות</button>
   ${canSave ? '' : '<p class="fb">הדפדפן לא מאפשר לשמור, וההתקדמות תימחק כשהדף ייסגר. כדאי לצאת ממצב גלישה פרטית.</p>'}`);
   $('#go').onclick = () => r ? next() : begin({});
   if (bad) $('#bad').onclick = () => begin({ mode: 'mistakes' });
-  document.querySelectorAll('.topic').forEach(b => b.onclick = () => begin({ topic: TOPICS[b.dataset.i][0] }));
+  if (X.length) $('#xt').onclick = () => begin({ extra: true });
+  document.querySelectorAll('.topic[data-i]').forEach(b => b.onclick = () => begin({ topic: TOPICS[b.dataset.i][0] }));
   $('#set').onclick = settings;
 }
 function begin(opt) { S.round = L.start(L.build(Q, S, opt)); save(); next(); }
@@ -99,10 +104,10 @@ function pick(i) {
   if (ok) { drive(part()); spin(); party(); } else $('#o' + i).classList.add('no');
   const title = ok ? L.shuffle(['בול!', 'בדיוק!', 'יש!', 'נכון!'])[0] : 'עוד לא. התשובה הנכונה בירוק';
   $('#note').textContent = '';
-  $('#after').innerHTML = `<div class="fb"><b>${title}</b>${ok ? '' : 'קוראים אותה רגע, והשאלה תחזור עוד מעט.'}</div><button class="big" id="nx">${over ? 'לקו הסיום' : 'ממשיכים'}</button>`;
-  say(title + (ok ? '' : ': ' + cur.o[cur.c]));
+  $('#after').innerHTML = `<div class="fb"><b>${title}</b>${ok ? '' : WHY[cur.id] ? `<p class="why">${esc(WHY[cur.id][0])}</p><small>השאלה תחזור עוד מעט.</small>` : 'קוראים אותה רגע, והשאלה תחזור עוד מעט.'}${OLD[cur.id] ? `<p class="old"><b>שימו לב</b>${esc(OLD[cur.id])} התשובה המסומנת היא זו שבמאגר הרשמי.</p>` : ''}</div><button class="big" id="nx">${over ? 'לקו הסיום' : 'ממשיכים'}</button>`;
+  say(title + (ok ? '' : ': ' + cur.o[cur.c] + ' ' + (WHY[cur.id] ? WHY[cur.id][0] : '')));
   $('#nx').onclick = next; $('#nx').focus({ preventScroll: true }); $('#nx').scrollIntoView({ block: 'nearest' });
-  if (!ok && S.auto) play(cur.a[cur.c + 1], run);
+  if (!ok && S.auto) tell(cur, run);
 }
 function finish() {
   const r = S.round; S.round = null; save(); if (!r) return home();
@@ -124,7 +129,7 @@ function settings() {
   <h2>גיבוי</h2><p>ההתקדמות נשמרת רק במכשיר הזה. קובץ גיבוי מאפשר להעביר אותה למכשיר אחר.</p>
   <button class="second" id="bk">שמירת קובץ גיבוי</button><button class="second" id="rs">טעינת קובץ גיבוי</button><input type="file" id="fl" accept=".json,application/json" hidden>
   <p id="note" class="note"></p>
-  <small>השאלות, התשובות והתמונות: המאגר הרשמי של משרד התחבורה, data.gov.il, ברישיון CC BY. שתי שאלות הושמטו כי התמונה שלהן חסרה במאגר. האפליקציה אינה אתר רשמי.</small>`);
+  <small>השאלות, התשובות והתמונות: המאגר הרשמי של משרד התחבורה, data.gov.il, ברישיון CC BY. שתי שאלות הושמטו כי התמונה שלהן חסרה במאגר. השאלות תחת "החינוך התעבורתי": מאגר משרד החינוך, 2020. ההסברים אחרי טעות והערות "החוק השתנה" נכתבו בעזרת בינה מלאכותית ואינם חלק מהמאגרים הרשמיים. האפליקציה אינה אתר רשמי.</small>`);
   $('#au').value = S.auto ? '1' : ''; $('#sp').value = String(S.speed);
   $('#ok').onclick = () => { S.name = $('#nm').value.trim(); S.auto = !!$('#au').value; S.speed = +$('#sp').value; save(); home(); };
   $('#bk').onclick = () => { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.href = u; a.download = 'theory-backup.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); say('קובץ הגיבוי נשמר בהורדות.', true); };
