@@ -77,7 +77,7 @@
     // --- מסלול: הרכב נגרר חופשי, וכל צעד נבדק
     function startPath(quiet) {
       cancelAnimationFrame(raf); live = true; if (quiet !== true) task();
-      const col = { c: '#ff3d68' }; let p = D.begin(m), tail = [p[0], p[1] + 30], trail = [p], drag = null;
+      const col = { c: '#ff9426' }; let p = D.begin(m), tail = [p[0], p[1] + 30], trail = [p], drag = null;
       bd.innerHTML = board(m) + m.nums.map(([a, l, n]) => { const g = m.g, h = D.half(g), q = D.spot(g, a, l, a === 'b' ? g.cy + h + 40 : a === 'l' ? 34 : D.W - 34); return `<g class="num" role="button" tabindex="0" aria-label="נתיב ${n}" data-a="${a}" data-l="${l}" transform="translate(${n1(q[0])} ${n1(q[1])})"><circle r="21" fill="transparent"/><circle r="15" fill="#fff" fill-opacity=".92"/><text class="dt" y="7" font-size="20">${n}</text></g>`; }).join('')
         + `<path id="tr" fill="none" stroke="#ffd02e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><g id="me" class="mine">${car(col)}${blink(m.goal.arm)}</g>`;
       const me = $('#me'), tr = $('#tr');
@@ -113,7 +113,7 @@
       const pose = v => { const P = v.P, k = Math.min(v.k, P.length - 1), a = P[Math.max(0, k - 5)], b = P[Math.min(P.length - 1, k + 5)]; return `translate(${n1(P[k][0])} ${n1(P[k][1])}) rotate(${n1(Math.atan2(b[0] - a[0], a[1] - b[1]) * 180 / Math.PI)})`; };
       const arrow = v => { const P = v.P.slice(9).filter(p => { const h = D.half(m.g); return Math.abs(p[0] - m.g.cx) < h + 22 && Math.abs(p[1] - m.g.cy) < h + 22; }), e = P.at(-1), b = P.at(-4), a = Math.atan2(e[0] - b[0], b[1] - e[1]) * 180 / Math.PI; return `<g class="arr" id="a-${v.c.id}" transform="translate(${v.c.to === 't' && all.some(u => u !== v && u.c.to === 't') ? v.c.me ? -10 : 10 : 0} 0)"><path d="${pathD(P)}" fill="none" stroke="#fff" stroke-width="11"/><path d="${pathD(P)}" fill="none" stroke="${v.c.c}" stroke-width="7"/><path transform="translate(${n1(e[0])} ${n1(e[1])}) rotate(${n1(a)})" d="M-15 3L0 -19L15 3Z" fill="${v.c.c}" stroke="#fff" stroke-width="2.500" stroke-linejoin="round"/></g>`; };
       bd.innerHTML = board(m) + all.map(arrow).join('') + all.map(v => `<g class="veh" id="v-${v.c.id}" data-v="${v.c.id}" role="button" tabindex="0" aria-label="${v.c.name}" transform="${pose(v)}"><circle r="40" fill="transparent"/><g transform="scale(1.3)">${car(v.c)}${blink(D.turn(v.c))}</g></g>`).join('')
-        + (all.some(v => v.c.me) ? `<g transform="translate(${n1(V.me.P[0][0])} ${n1(V.me.P[0][1] + 60)})" id="you"><rect x="-32" y="-14" width="64" height="28" rx="14" fill="#ff3d68"/><text class="dt" y="6" font-size="17" fill="#fff" style="fill:#fff">אתם</text></g>` : '');
+        + (all.some(v => v.c.me) ? `<g transform="translate(${n1(V.me.P[0][0])} ${n1(V.me.P[0][1] + 60)})" id="you"><rect x="-32" y="-14" width="64" height="28" rx="14" fill="#ff9426"/><text class="dt" y="6" font-size="17">אתם</text></g>` : '');
       const draw = v => $('#v-' + v.c.id).setAttribute('transform', pose(v));
       const leave = v => { busy = true; drag = null; anim(v.P, v.k, k => { v.k = k; draw(v); }, () => { $('#v-' + v.c.id).remove(); $('#a-' + v.c.id).remove(); if (v.c.me) $('#you').remove(); gone++; busy = false; if (gone === m.order.length) win(); }); };
       const enter = v => {                                     // הרכב הגיע לכניסה לצומת: מותר לו?

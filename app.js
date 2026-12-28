@@ -45,14 +45,14 @@ async function tell(q, id) { await play(q.a[q.c + 1], id); if (id === run && WHY
 // ---- עזרים למסך ----
 function say(t, show) { $('#live').textContent = t; const n = $('#note'); if (show && n) n.textContent = t; }
 function look(c, tab) { document.body.className = c; document.querySelectorAll('#nav button').forEach(b => b.dataset.t === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }
-const CARS = ['#e5383b', '#f2a900', '#2f6fde', '#7a3fd1', '#1f9d55', '#e0559a', '#30343f'];
+const CARS = ['#ff9426', '#7a3e12', '#ffd02e', '#1f1a16', '#e85d00', '#b8752f', '#f2a900'];
 let at = 0;
 function drive(p) { at = p; const w = $('#track').clientWidth; $('#car').style.transform = `translateX(${-(w - 62) * p}px)`; $('#fill').style.width = p ? `${31 + (w - 62) * p}px` : 0; $('#car').style.setProperty('--car', CARS[(L.level(S).n - 1) % CARS.length]); }
 function spin() { const c = $('#car'); c.classList.remove('go'); void c.offsetWidth; c.classList.add('go'); }
 function party() {
   for (let i = 0; i < 18; i++) {
     const b = document.createElement('i'); b.className = 'bit';
-    b.style.cssText = `background:${['#ff3d68', '#6a3df0', '#ffb700', '#109a48'][i % 4]};--x:${(Math.random() - .5) * 360}px;--y:${Math.random() * 340 - 120}px`;
+    b.style.cssText = `background:${['#ff9426', '#7a3e12', '#ffd02e', '#1f1a16'][i % 4]};--x:${(Math.random() - .5) * 360}px;--y:${Math.random() * 340 - 120}px`;
     document.body.append(b); setTimeout(() => b.remove(), 950);
   }
 }
@@ -61,6 +61,7 @@ const part = () => S.round ? S.round.done / S.round.total : 0;
 
 // ---- שלוש הלשוניות: מסלול, תרגול, התקדמות ----
 const ICO = {
+  eye: '<path d="M2 12q10-14 20 0-10 14-20 0z"/><circle cx="12" cy="12" r="3"/>',
   exam: '<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/>', road: '<path d="M7 21L10 3M17 21L14 3M12 5v2M12 11v2M12 17v3"/>',
   fix: '<path d="M4 12a8 8 0 1 0 3-6.200M4 4v4h4"/>', school: '<path d="M2 9l10-5 10 5-10 5zM6 11.500V17c4 3 8 3 12 0v-5.500"/>', go: '<path d="M15 5l-7 7 7 7"/>'
 };
@@ -95,10 +96,12 @@ function practice() {
   show(`<h1>תרגול</h1>
   ${card('ex', 'exam', S.exam ? 'חזרה למבחן שהתחלת' : 'מבחן שלם', S.exam ? S.exam.ans.filter(x => x !== null).length + ' מתוך 30 נענו' : '30 שאלות, כמו במבחן')}
   ${card('rd', 'road', 'נוהגים בצומת', `גוררים את הרכב. ${Drive.done()} מתוך ${Drive.M.length} צ'ופרים`)}
+  ${card('sg', 'eye', 'איפה התמרור?', `סרט נהיגה אמיתי. נמצאו ${Spot.found()} מתוך ${Spot.TOTAL} תמרורים`)}
   ${card('bad', 'fix', 'לתרגל טעויות', bad ? bad === 1 ? 'שאלה אחת מחכה' : bad + ' שאלות מחכות' : 'אין כרגע טעויות לתקן', !bad)}
   ${X.length ? card('xt', 'school', 'החינוך התעבורתי (בית ספר)', `${L.known(X, S)} מתוך ${X.length} יושבות בראש`) : ''}
   ${X.length ? '<small>השאלות של בית הספר לא נכנסות לסבב הרגיל.</small>' : ''}${noSave()}`);
   $('#ex').onclick = () => S.exam ? examQ() : examStart(); $('#rd').onclick = () => Drive.menu({ show, stop, say, party, home: practice });
+  $('#sg').onclick = () => Spot.menu({ show, stop, say, party, home: practice });
   $('#bad').onclick = () => begin({ mode: 'mistakes' }); if (X.length) $('#xt').onclick = () => begin({ extra: true });
 }
 function progress() {
