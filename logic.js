@@ -1,0 +1,70 @@
+// הלוגיקה של הלמידה, בלי שום קשר למסך — כך אפשר לבדוק אותה לבד.
+// לכל שאלה שנענתה נשמרת "קופסה" (b): 0 = טעות שעוד לא תוקנה, 4 = יושבת טוב בראש. d = היום שבו היא חוזרת.
+(function (root) {
+  const GAP = [0, 1, 7, 21, 60];                 // כמה ימים עד שהשאלה חוזרת, לפי הקופסה
+  const day = (t = new Date()) => Math.floor((t - t.getTimezoneOffset() * 6e4) / 864e5);   // מספר היום לפי השעון המקומי
+  const fresh = () => ({ v: 1, name: '', auto: true, speed: 1, q: {}, days: {}, round: null });
+
+  function shuffle(a, rnd = Math.random) {
+    a = a.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  // סדר התשובות מתחלף בכל פעם, כדי שלא יזכרו "התשובה השנייה". "כל התשובות נכונות" נשארת אחרונה.
+  function order(q, rnd) {
+    const last = q.o.findIndex(t => /^כל התשובות/.test(t));
+    const o = shuffle([0, 1, 2, 3].filter(i => i !== last), rnd);
+    return last < 0 ? o : [...o, last];
+  }
+  const mistakes = (Q, s) => Q.filter(q => s.q[q.id] && s.q[q.id].b <= 1);
+
+  // בונה סבב: קודם חזרות שהגיע זמנן (עד 3 מתוך 5), אחר כך חדשות, ואם נגמרו — מה שהכי קרוב לחזור.
+  function build(Q, s, { mode = 'daily', topic = null, size = 5, today = day(), rnd = Math.random } = {}) {
+    if (mode === 'mistakes') return shuffle(mistakes(Q, s), rnd).sort((a, b) => s.q[a.id].b - s.q[b.id].b).slice(0, size).map(q => q.id);
+    const P = topic ? Q.filter(q => q.t === topic) : Q;
+    const seen = P.filter(q => s.q[q.id]).sort((a, b) => s.q[a.id].d - s.q[b.id].d || s.q[a.id].b - s.q[b.id].b);
+    const due = seen.filter(q => s.q[q.id].d <= today), later = seen.filter(q => s.q[q.id].d > today);
+    const isNew = shuffle(P.filter(q => !s.q[q.id]), rnd);
+    const pick = due.slice(0, Math.max(3, size - isNew.length)).slice(0, size);
+    pick.push(...isNew.slice(0, size - pick.length));
+    pick.push(...later.slice(0, size - pick.length));
+    return shuffle(pick, rnd).map(q => q.id);
+  }
+  const start = ids => ({ queue: ids.slice(), total: ids.length, done: 0, missed: [] });
+
+  // תשובה על השאלה הראשונה בתור. מעדכן את המצב ומחזיר אם צדקו.
+  function answer(s, ok, today = day()) {
+    const r = s.round, id = r.queue.shift(), old = s.q[id];
+    const x = s.q[id] = old ? { ...old } : { b: 0, d: today, n: 0, w: 0 };
+    x.n++;
+    if (!ok) {
+      x.w++; x.b = 0; x.d = today;
+      if (!r.missed.includes(id)) r.missed.push(id);
+      r.queue.splice(Math.min(3, r.queue.length), 0, id);        // חוזרת אחרי 3 שאלות, או בסוף הסבב
+    } else {
+      if (!old) x.b = 4;                                         // ידעו מיד: לא חופרים
+      else if (old.b === 0) x.b = 1;                             // תוקנה טעות: מחר שוב
+      else if (old.d <= today) x.b = Math.min(4, old.b + 1);     // חזרה בזמן: מתקדמים
+      x.d = old && old.b > 0 && old.d > today ? old.d : today + GAP[x.b];   // תרגול מוקדם לא דוחה את החזרה
+      r.done++;
+      s.days[today] = (s.days[today] || 0) + 1;
+    }
+    return ok;
+  }
+  const known = (Q, s) => Q.filter(q => s.q[q.id] && s.q[q.id].b >= 2).length;
+  const week = (s, today = day()) => Array.from({ length: 7 }, (_, i) => ({ day: today - 6 + i, n: s.days[today - 6 + i] || 0 }));
+  // קורא מצב שמור או גיבוי; מחזיר null אם הקובץ לא שלנו
+  function load(text, Q) {
+    let p; try { p = JSON.parse(text); } catch { return null; }
+    if (!p || p.v !== 1 || typeof p.q !== 'object' || !p.q || typeof p.days !== 'object' || !p.days) return null;
+    const s = fresh(), ids = new Set(Q.map(q => q.id)), num = v => Number.isFinite(v) && v >= 0;
+    s.name = String(p.name || '').slice(0, 20); s.auto = p.auto !== false; s.speed = [1, 1.25, 1.5].includes(p.speed) ? p.speed : 1;
+    for (const [k, x] of Object.entries(p.q)) if (ids.has(k) && x && num(x.b) && x.b <= 4 && num(x.d)) s.q[k] = { b: Math.floor(x.b), d: x.d, n: +x.n || 0, w: +x.w || 0 };
+    for (const [k, n] of Object.entries(p.days)) if (/^\d+$/.test(k) && num(n)) s.days[k] = n;
+    const r = p.round;
+    if (r && Array.isArray(r.queue) && r.queue.length && r.queue.every(i => ids.has(i)) && num(r.done) && num(r.total))
+      s.round = { queue: r.queue, total: r.total, done: r.done, missed: Array.isArray(r.missed) ? r.missed.filter(i => ids.has(i)) : [] };
+    return s;
+  }
+  root.Logic = { GAP, day, fresh, shuffle, order, mistakes, build, start, answer, known, week, load };
+})(typeof window === 'undefined' ? globalThis : window);
