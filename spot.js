@@ -60,6 +60,7 @@
   const CREDIT = '<small>הסרט: ערוץ NORA, <a href="https://www.youtube.com/watch?v=xtavxdaY86k" target="_blank" rel="noopener" dir="ltr">4k view of driving in beautiful TELAVIV city</a>, ברישיון <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener" dir="ltr">Creative Commons Attribution</a>. קיצרנו, הקטנו וטשטשנו לוחיות רישוי.</small>';
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>', STOP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
 
+  const LOUD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9z"/><path d="M15.500 8.500a5 5 0 010 7M18 6a8.500 8.500 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>', MUTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   let halt = null;                                              // כשעוברים לחלון אחר, הסרט מחכה
   document.addEventListener('visibilitychange', () => { if (document.hidden && halt) halt(); });
 
@@ -74,11 +75,12 @@
   function play(n) {
     const d = D[n], got = new Map(); let url = null, busy = true, on = false, over = false, note = 0, cross = null;
     A.stop(); document.body.className = 'road film';
-    A.show(`<div class="bar"><button class="x" id="out" aria-label="לכל הנסיעות">✕</button><h2 id="cnt"></h2><button class="pace" id="pace"></button></div>
-    <div class="cine"><div id="scr" tabindex="0" role="application" aria-label="סרט נהיגה. לחיצה על תמרור עוצרת את הסרט. במקלדת: חצים מזיזים סמן, Enter בוחר, רווח עוצר וממשיך."><video id="vid" muted playsinline preload="auto" disablepictureinpicture></video><div id="mark" hidden></div><div id="aim" hidden></div><button id="start" disabled>טוענים את הסרט…</button><i id="time"></i></div>
+    A.show(`<div class="bar"><button class="x" id="out" aria-label="לכל הנסיעות">✕</button><h2 id="cnt"></h2><button class="pace" id="snd"></button><button class="pace" id="pace"></button></div>
+    <div class="cine"><div id="scr" tabindex="0" role="application" aria-label="סרט נהיגה. לחיצה על תמרור עוצרת את הסרט. במקלדת: חצים מזיזים סמן, Enter בוחר, רווח עוצר וממשיך."><video id="vid" playsinline preload="auto" disablepictureinpicture></video><div id="mark" hidden></div><div id="aim" hidden></div><button id="start" disabled>טוענים את הסרט…</button><i id="time"></i></div>
     <div id="side"><p id="hint">לוחצים על כל תמרור שרואים.</p><button class="second" id="hold" disabled>${STOP}<span>עצירה</span></button></div></div>`);
     const v = $('#vid'), scr = $('#scr'), mark = $('#mark'), aim = $('#aim'), side = $('#side'), alive = () => v.isConnected;
-    v.muted = true;
+    const sound = () => { v.muted = !!mem.mute; v.volume = .6; const b = $('#snd'); b.innerHTML = mem.mute ? MUTE : LOUD; b.setAttribute('aria-label', mem.mute ? 'להפעיל את הקול של הסרט' : 'להשתיק את הסרט'); };
+    sound(); $('#snd').onclick = () => { mem.mute = !mem.mute; keep(); sound(); };
     const count = () => { $('#cnt').textContent = `נמצאו ${got.size} מתוך ${d.signs.length}`; };
     const pace = () => { v.playbackRate = v.defaultPlaybackRate = mem.fast ? 1 : .6; $('#pace').textContent = mem.fast ? 'קצב: רגיל' : 'קצב: רגוע'; };
     const idle = side.innerHTML;
@@ -96,7 +98,7 @@
     async function load() {
       const s = $('#start'); s.disabled = true; s.textContent = 'טוענים את הסרט…';
       try {
-        const r = await fetch(`film/d${n + 1}.mp4`); if (!r.ok) throw 0; const b = await r.blob(); if (!alive()) return;
+        const r = await fetch(`film/d${n + 1}.mp4?s=1`); if (!r.ok) throw 0; const b = await r.blob(); if (!alive()) return;
         url = URL.createObjectURL(b); v.src = url;
         await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; v.load(); }); if (!alive()) return leave();
         pace(); s.disabled = false; s.innerHTML = PLAY + 'יוצאים לדרך'; s.onclick = () => { s.remove(); scr.focus({ preventScroll: true }); go(); }; s.focus({ preventScroll: true });

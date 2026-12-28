@@ -169,6 +169,9 @@ details p{margin-top:6px}
 .film #app{max-width:1240px}
 .film .bar{gap:8px}.film .bar h2{font-size:19px;color:var(--ink)}
 .pace{background:var(--grey);font-size:16px;padding:0 12px;white-space:nowrap}
+@media(max-width:350px){.pace{font-size:14px;padding:0 8px}}
+.pace{flex:none}
+#snd{display:grid;place-items:center;min-width:48px;padding:0}#snd svg{width:24px;fill:currentColor}
 .cine{display:grid;gap:14px}
 #scr{position:relative;aspect-ratio:16/9;margin:0 -18px;background:#10131b;overflow:hidden;cursor:crosshair;direction:ltr;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 #scr:focus-visible{outline:3px solid var(--now);outline-offset:-3px}
