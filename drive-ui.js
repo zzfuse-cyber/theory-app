@@ -38,7 +38,7 @@
   // ---- תפריט ----
   function menu(api) {
     A = api; A.stop(); document.body.className = 'road';
-    A.show(`<div class="bar"><button class="link" id="out">חזרה להתחלה</button></div><h1>נוהגים בצומת</h1><p>גוררים את הרכב באצבע או בעכבר. אפשר גם ללחוץ במקום לגרור.</p>
+    A.show(`<div class="bar"><button class="x" id="out" aria-label="חזרה">✕</button></div><h1>נוהגים בצומת</h1><p>גוררים את הרכב באצבע או בעכבר. אפשר גם ללחוץ במקום לגרור.</p>
     <div class="jobs">${D.M.map((m, i) => `<button class="job" data-i="${i}"><b>${done[m.id] ? TREATS[i] : i + 1}</b><span>${m.title}</span></button>`).join('')}</div>
     <small>על כל משימה שמצליחים מקבלים צ'ופר. המשימות הן תרגול, ולא חלק מהמבחן הרשמי.</small>`);
     $('#out').onclick = A.home; document.querySelectorAll('.job').forEach(b => b.onclick = () => play(+b.dataset.i));
@@ -47,7 +47,7 @@
   // ---- משימה ----
   function play(i) {
     const m = D.M[i]; A.stop(); document.body.className = 'road';
-    A.show(`<div class="bar"><button class="link" id="out">לכל המשימות</button><span>${i + 1} מתוך ${D.M.length}</span></div>
+    A.show(`<div class="bar"><button class="x" id="out" aria-label="לכל המשימות">✕</button><span>${i + 1} מתוך ${D.M.length}</span></div>
     <div id="msg" class="ask"><h2>${m.task}</h2></div><svg id="bd" viewBox="0 0 ${D.W} ${D.H}" role="group" aria-label="${m.title}"></svg>`);
     $('#out').onclick = () => menu(A);
     const bd = $('#bd'), msg = $('#msg'); let live = true, tries = 0, raf = 0;

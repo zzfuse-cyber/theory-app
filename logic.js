@@ -19,10 +19,10 @@
   const mistakes = (Q, s) => Q.filter(q => s.q[q.id] && s.q[q.id].b <= 1);
 
   // בונה סבב: קודם חזרות שהגיע זמנן (עד 3 מתוך 5), אחר כך חדשות, ואם נגמרו — מה שהכי קרוב לחזור.
-  function build(Q, s, { mode = 'daily', topic = null, extra = false, size = 5, today = day(), rnd = Math.random } = {}) {
+  function build(Q, s, { mode = 'daily', topic = null, unit = null, extra = false, size = 5, today = day(), rnd = Math.random } = {}) {
     if (mode === 'mistakes') return shuffle(mistakes(Q, s), rnd).sort((a, b) => s.q[a.id].b - s.q[b.id].b).slice(0, size).map(q => q.id);
     // שאלות משרד החינוך (x) נפתחות רק מהכפתור שלהן; בסבב הרגיל הן מופיעות רק כחזרה על שאלה שכבר נענתה
-    const P = extra ? Q.filter(q => q.x) : topic ? Q.filter(q => q.t === topic && !q.x) : Q.filter(q => !q.x || s.q[q.id]);
+    const P = unit ? Q.filter(q => unit.includes(q.id)) : extra ? Q.filter(q => q.x) : topic ? Q.filter(q => q.t === topic && !q.x) : Q.filter(q => !q.x || s.q[q.id]);
     const seen = P.filter(q => s.q[q.id]).sort((a, b) => s.q[a.id].d - s.q[b.id].d || s.q[a.id].b - s.q[b.id].b);
     const due = seen.filter(q => s.q[q.id].d <= today), later = seen.filter(q => s.q[q.id].d > today);
     const isNew = shuffle(P.filter(q => !s.q[q.id]), rnd);
@@ -63,6 +63,15 @@
     s.scores.push(r); s.scores = s.scores.slice(-300); s.exam = null; s.days[today] = (s.days[today] || 0) + e.ans.filter(a => a !== null).length;
     return { ...r, pass: r.ok >= EXAM.pass, wrong };
   }
+  // המסלול: כל נושא מחולק ליחידות קטנות. seen = כמה כבר נענו, known = כמה יושבות בראש
+  const UNIT = 20, LEVEL = 50;
+  function units(Q, s, topic) {
+    const P = Q.filter(q => q.t === topic && !q.x), n = Math.max(1, Math.round(P.length / UNIT)), out = [];
+    for (let i = 0; i < n; i++) { const u = P.slice(Math.round(i * P.length / n), Math.round((i + 1) * P.length / n)); out.push({ ids: u.map(q => q.id), of: u.length, seen: u.filter(q => s.q[q.id]).length, known: known(u, s) }); }
+    return out;
+  }
+  // נקודות: 10 לכל תשובה נכונה. אף פעם לא יורדות
+  function level(s, minus = 0) { const n = Math.max(0, Object.values(s.days).reduce((a, b) => a + b, 0) - minus); return { n: Math.floor(n / LEVEL) + 1, pts: n * 10, part: n % LEVEL / LEVEL, left: (LEVEL - n % LEVEL) * 10 }; }
   const known = (Q, s) => Q.filter(q => s.q[q.id] && s.q[q.id].b >= 2).length;
   const week = (s, today = day()) => Array.from({ length: 7 }, (_, i) => ({ day: today - 6 + i, n: s.days[today - 6 + i] || 0 }));
   // קורא מצב שמור או גיבוי; מחזיר null אם הקובץ לא שלנו
@@ -82,5 +91,5 @@
     if (Array.isArray(p.scores)) s.scores = p.scores.filter(r => r && num(r.t) && num(r.ok) && num(r.of) && r.of > 0 && r.ok <= r.of).slice(-300).map(r => ({ who: String(r.who || '').slice(0, 20), t: r.t, ok: r.ok, of: r.of, sec: num(r.sec) ? r.sec : 0, min: num(r.min) ? r.min : 0 }));
     return s;
   }
-  root.Logic = { GAP, EXAM, exam, grade, day, fresh, shuffle, order, mistakes, build, start, answer, known, week, load };
+  root.Logic = { GAP, EXAM, exam, grade, day, fresh, shuffle, order, mistakes, build, start, answer, known, units, level, week, load };
 })(typeof window === 'undefined' ? globalThis : window);
