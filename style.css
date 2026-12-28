@@ -141,6 +141,9 @@ th,td{text-align:start;padding:9px 6px;border-bottom:1px solid var(--line)}
 #live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .bit{position:fixed;top:30%;left:50%;width:12px;height:18px;border-radius:3px;pointer-events:none;animation:fly .9s ease-out forwards}
 @keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(500deg);opacity:0}}
+.ban{background:var(--ink);color:#fff;box-shadow:0 3px 0 #000}
+#msg.ask>.fb,#msg.ask>.two,#msg.ask>.second{margin-top:12px}#msg.ask>.second{min-height:48px;padding:6px}
+#msg .fb.yes{background:#d8f4e0}#msg .fb.no{background:#ffe0e3}
 .treat{font:normal 64px/1.1 "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;animation:pop .6s cubic-bezier(.3,1.8,.5,1)}
 .cop{width:92px;animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
 .cop .arm{transform-origin:92px 108px;animation:halt .5s ease-in-out 3 alternate}

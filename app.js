@@ -95,7 +95,7 @@ function practice() {
   const card = (id, i, t, s, off) => `<button class="card" id="${id}" ${off ? 'disabled' : ''}><i>${ico(i)}</i><span><b>${t}</b>${s}</span>${off ? '' : ico('go')}</button>`;
   show(`<h1>תרגול</h1>
   ${card('ex', 'exam', S.exam ? 'חזרה למבחן שהתחלת' : 'מבחן שלם', S.exam ? S.exam.ans.filter(x => x !== null).length + ' מתוך 30 נענו' : '30 שאלות, כמו במבחן')}
-  ${card('rd', 'road', 'נוהגים בצומת', `גוררים את הרכב. ${Drive.done()} מתוך ${Drive.M.length} צ'ופרים`)}
+  ${card('rd', 'road', 'נוהגים בצומת', `רכב, אופניים וקורקינט. ${Drive.done()} מתוך ${Drive.M.length} צ'ופרים`)}
   ${card('sg', 'eye', 'איפה התמרור?', `סרט נהיגה אמיתי. נמצאו ${Spot.found()} מתוך ${Spot.TOTAL} תמרורים`)}
   ${card('bad', 'fix', 'לתרגל טעויות', bad ? bad === 1 ? 'שאלה אחת מחכה' : bad + ' שאלות מחכות' : 'אין כרגע טעויות לתקן', !bad)}
   ${X.length ? card('xt', 'school', 'החינוך התעבורתי (בית ספר)', `${L.known(X, S)} מתוך ${X.length} יושבות בראש`) : ''}
