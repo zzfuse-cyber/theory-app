@@ -3,7 +3,7 @@
 (function (root) {
   const GAP = [0, 1, 7, 21, 60];                 // כמה ימים עד שהשאלה חוזרת, לפי הקופסה
   const day = (t = new Date()) => Math.floor((t - t.getTimezoneOffset() * 6e4) / 864e5);   // מספר היום לפי השעון המקומי
-  const fresh = () => ({ v: 1, name: '', auto: true, speed: 1, q: {}, days: {}, round: null });
+  const fresh = () => ({ v: 1, name: '', auto: true, speed: 1, q: {}, days: {}, round: null, exam: null, scores: [] });
 
   function shuffle(a, rnd = Math.random) {
     a = a.slice();
@@ -52,6 +52,17 @@
     }
     return ok;
   }
+  // ---- מבחן שלם: 30 שאלות מהמאגר הרשמי, 26 נכונות כדי לעבור ----
+  const EXAM = { size: 30, pass: 26, min: 40 };
+  const exam = (Q, who, min, now, rnd) => { const ids = shuffle(Q.filter(q => !q.x), rnd).slice(0, EXAM.size), by = Object.fromEntries(Q.map(q => [q.id, q])); return { ids: ids.map(q => q.id), ord: ids.map(q => order(by[q.id], rnd)), ans: ids.map(() => null), at: 0, who, min, t0: now }; };
+  // בודק את המבחן, שומר ציון, ומכניס טעויות לתרגול. ans הוא מספר התשובה המקורי במאגר
+  function grade(Q, s, now, today = day()) {
+    const e = s.exam, by = Object.fromEntries(Q.map(q => [q.id, q])), wrong = [];
+    e.ids.forEach((id, i) => { if (e.ans[i] === by[id].c) return; wrong.push([id, e.ans[i]]); const x = s.q[id] || { n: 0, w: 0 }; s.q[id] = { b: 0, d: today, n: x.n + 1, w: x.w + 1 }; });
+    const r = { who: e.who, t: now, ok: e.ids.length - wrong.length, of: e.ids.length, sec: Math.max(0, Math.round((now - e.t0) / 1000)), min: e.min };
+    s.scores.push(r); s.scores = s.scores.slice(-300); s.exam = null; s.days[today] = (s.days[today] || 0) + e.ans.filter(a => a !== null).length;
+    return { ...r, pass: r.ok >= EXAM.pass, wrong };
+  }
   const known = (Q, s) => Q.filter(q => s.q[q.id] && s.q[q.id].b >= 2).length;
   const week = (s, today = day()) => Array.from({ length: 7 }, (_, i) => ({ day: today - 6 + i, n: s.days[today - 6 + i] || 0 }));
   // קורא מצב שמור או גיבוי; מחזיר null אם הקובץ לא שלנו
@@ -65,7 +76,11 @@
     const r = p.round;
     if (r && Array.isArray(r.queue) && r.queue.length && r.queue.every(i => ids.has(i)) && num(r.done) && num(r.total))
       s.round = { queue: r.queue, total: r.total, done: r.done, missed: Array.isArray(r.missed) ? r.missed.filter(i => ids.has(i)) : [] };
+    const e = p.exam, n4 = o => Array.isArray(o) && o.length === 4 && [0, 1, 2, 3].every(i => o.includes(i));
+    if (e && Array.isArray(e.ids) && e.ids.length === EXAM.size && e.ids.every(i => ids.has(i)) && Array.isArray(e.ord) && e.ord.length === EXAM.size && e.ord.every(n4) && Array.isArray(e.ans) && e.ans.length === EXAM.size && e.ans.every(a => a === null || [0, 1, 2, 3].includes(a)) && num(e.t0) && num(e.min))
+      s.exam = { ids: e.ids, ord: e.ord, ans: e.ans, at: num(e.at) && e.at < EXAM.size ? Math.floor(e.at) : 0, who: String(e.who || '').slice(0, 20), min: e.min, t0: e.t0 };
+    if (Array.isArray(p.scores)) s.scores = p.scores.filter(r => r && num(r.t) && num(r.ok) && num(r.of) && r.of > 0 && r.ok <= r.of).slice(-300).map(r => ({ who: String(r.who || '').slice(0, 20), t: r.t, ok: r.ok, of: r.of, sec: num(r.sec) ? r.sec : 0, min: num(r.min) ? r.min : 0 }));
     return s;
   }
-  root.Logic = { GAP, day, fresh, shuffle, order, mistakes, build, start, answer, known, week, load };
+  root.Logic = { GAP, EXAM, exam, grade, day, fresh, shuffle, order, mistakes, build, start, answer, known, week, load };
 })(typeof window === 'undefined' ? globalThis : window);

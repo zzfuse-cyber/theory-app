@@ -1,6 +1,6 @@
 // שומר את האפליקציה לשימוש בלי אינטרנט. קוד: קודם מהרשת. תמונות וקול: קודם מהזיכרון, אחרי שנטענו פעם אחת.
-const SHELL = 'theory-shell-2', MEDIA = 'theory-media-1';
-const FILES = ['./', 'style.css', 'questions.js', 'explain.js', 'extra.js', 'logic.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'rubik-hebrew.woff2', 'rubik-latin.woff2'];
+const SHELL = 'theory-shell-3', MEDIA = 'theory-media-1';
+const FILES = ['./', 'style.css', 'questions.js', 'explain.js', 'extra.js', 'logic.js', 'drive.js', 'drive-ui.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'rubik-hebrew.woff2', 'rubik-latin.woff2'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('theory-') && n !== SHELL && n !== MEDIA).map(n => caches.delete(n)))).then(() => clients.claim())));
 self.addEventListener('fetch', e => {
